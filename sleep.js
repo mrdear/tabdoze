@@ -20,7 +20,12 @@ if (favicon?.startsWith('data:image/png;base64,')) {
 
 if (/^https?:\/\//i.test(originalUrl || '')) {
     wakeButton.disabled = false;
-    wakeButton.addEventListener('click', () => {
-        window.location.replace(originalUrl);
+    wakeButton.addEventListener('click', async () => {
+        try {
+            const result = await chrome.runtime.sendMessage({ type: 'REFRESH_AFTER_WAKE' });
+            if (result?.success) window.location.replace(originalUrl);
+        } catch (error) {
+            console.error('Failed to wake tab:', error);
+        }
     });
 }

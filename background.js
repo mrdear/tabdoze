@@ -76,6 +76,7 @@ const MIN_ALARM_DELAY_MS = 30 * 1000;
 let config = { ...DEFAULT_CONFIG };
 let settingsReadyPromise = null;
 let schedulerQueue = Promise.resolve();
+const tabsWakingFromSleepPage = new Set();
 
 // ============================================================================
 // STATE
@@ -541,6 +542,16 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     // - popup.js updateMemoryStatsLocal() for direct popup suspensions
     // Do NOT add stats tracking here - it would cause double-counting
 
+    const wokeOnActivation = changeInfo.discarded === false && tab.active;
+    // Wait for the destination to commit when waking from the sleep page.
+    const returnedFromSleepPage = changeInfo.url !== undefined && tabsWakingFromSleepPage.delete(tabId);
+    if ((wokeOnActivation || returnedFromSleepPage) && /^https?:\/\//i.test(tab.url || '') &&
+        (!tab.pendingUrl || tab.pendingUrl === tab.url)) {
+        await chrome.tabs.reload(tabId, { bypassCache: true }).catch(error => {
+            console.error('[BG] Failed to refresh woken tab:', error);
+        });
+    }
+
     if (changeInfo.discarded !== undefined || changeInfo.url !== undefined) {
         await updateBadge();
     }
@@ -555,7 +566,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     }
 });
 
-chrome.tabs.onRemoved.addListener(() => {
+chrome.tabs.onRemoved.addListener((tabId) => {
+    tabsWakingFromSleepPage.delete(tabId);
     enqueueSchedulerTask(reconcileSchedulerState, 'tab removal');
 });
 
@@ -601,6 +613,13 @@ async function handleMessage(message, sender) {
                     () => suspendIdleActiveTab(sender),
                     'idle current tab'
                 );
+
+            case 'REFRESH_AFTER_WAKE':
+                if (sender.tab?.id === undefined || !getSleepingPageUrl(sender.url)) {
+                    return { success: false };
+                }
+                tabsWakingFromSleepPage.add(sender.tab.id);
+                return { success: true };
 
             case 'SUSPEND_TAB':
                 if (message.tabId === undefined) {
@@ -976,6 +995,7 @@ async function restoreTab(tabId) {
 
         const originalUrl = getSleepingPageUrl(tab.url);
         if (originalUrl) {
+            tabsWakingFromSleepPage.add(tabId);
             await chrome.tabs.update(tabId, { url: originalUrl });
             await updateBadge();
             return true;
@@ -987,6 +1007,7 @@ async function restoreTab(tabId) {
 
         return false;
     } catch (error) {
+        tabsWakingFromSleepPage.delete(tabId);
         console.error('[BG] Failed to restore tab:', error);
         return false;
     }
@@ -994,7 +1015,7 @@ async function restoreTab(tabId) {
 
 async function reloadTab(tabId) {
     try {
-        await chrome.tabs.reload(tabId);
+        await chrome.tabs.reload(tabId, { bypassCache: true });
         await enqueueSchedulerTask(reconcileSchedulerState, 'tab restore');
         await updateBadge();
         return true;

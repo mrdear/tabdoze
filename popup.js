@@ -657,9 +657,9 @@ async function restoreTabDirect(tabId, currentUrl) {
 
         const originalUrl = getSleepingPageUrl(tab.url);
         if (originalUrl) {
-            await chrome.tabs.update(tabId, { url: originalUrl });
+            await safeSendMessage({ type: 'RESTORE_TAB', tabId });
         } else if (tab.discarded) {
-            await chrome.tabs.reload(tabId);
+            await chrome.tabs.reload(tabId, { bypassCache: true });
         }
     } catch (error) {
         console.error('Failed to restore tab:', error);
