@@ -6,7 +6,7 @@
 npm test
 npm run check
 npm run package
-unzip -tq dist/tabdoze-*-extension.zip
+unzip -tq dist/tabdoze-extension.zip
 ```
 
 ## Install And Identity

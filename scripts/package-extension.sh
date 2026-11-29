@@ -2,9 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="$(node -p "require('${ROOT_DIR}/manifest.json').version")"
 OUTPUT_DIR="${ROOT_DIR}/dist"
-OUTPUT_FILE="${OUTPUT_DIR}/tabdoze-${VERSION}-extension.zip"
+OUTPUT_FILE="${OUTPUT_DIR}/tabdoze-extension.zip"
 
 cd "${ROOT_DIR}"
 mkdir -p "${OUTPUT_DIR}"

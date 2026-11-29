@@ -19,7 +19,7 @@ TabDoze reports **estimated memory relief**, calculated at 50 MB per successful 
 
 ## Install
 
-Download the latest `tabdoze-*-extension.zip` from [GitHub Releases](https://github.com/mrdear/tabdoze/releases/latest), then:
+Download the latest `tabdoze-extension.zip` from [GitHub Releases](https://github.com/mrdear/tabdoze/releases/latest), then:
 
 1. Extract the archive to a stable folder.
 2. Open `chrome://extensions`.
